@@ -6,3 +6,23 @@ CREATE TABLE IF NOT EXISTS site_greeting (
 
 INSERT INTO site_greeting (id, message) VALUES (1, '맥베어에 오신 것을 환영합니다')
   ON DUPLICATE KEY UPDATE message = VALUES(message);
+
+CREATE TABLE IF NOT EXISTS diary_entries (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  entry_date DATE NOT NULL,
+  title VARCHAR(200) NOT NULL,
+  body TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_diary_entry_date (entry_date DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Current readings posted by IoT Rule billsaver_current_to_web.
+-- Only amperes. Latest row is the current value; older rows are recent history.
+CREATE TABLE IF NOT EXISTS iot_current_readings (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  current_a DECIMAL(6,3) NOT NULL,
+  measured_at DATETIME(3) NOT NULL,
+  received_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  INDEX idx_iot_current_measured (measured_at DESC, id DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

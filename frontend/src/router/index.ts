@@ -1,9 +1,66 @@
 import { createRouter, createWebHistory } from "vue-router";
+import { clearAuth, getStage, getToken } from "../auth";
+import BillSaverView from "../views/BillSaverView.vue";
+import DiaryDetailView from "../views/DiaryDetailView.vue";
+import DiaryFormView from "../views/DiaryFormView.vue";
+import DiaryListView from "../views/DiaryListView.vue";
 import HomeView from "../views/HomeView.vue";
+import LoginView from "../views/LoginView.vue";
+import PinView from "../views/PinView.vue";
+import ResearchView from "../views/ResearchView.vue";
+import StockTradingView from "../views/StockTradingView.vue";
+import TranslateView from "../views/TranslateView.vue";
 
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    { path: "/", name: "home", component: HomeView },
+    {
+      path: "/login",
+      name: "login",
+      component: LoginView,
+      meta: { gate: true },
+    },
+    {
+      path: "/pin",
+      name: "pin",
+      component: PinView,
+      meta: { gate: true, requiresLogin: true },
+    },
+    { path: "/", name: "home", component: HomeView, meta: { requiresReady: true } },
+    { path: "/research", name: "research", component: ResearchView, meta: { requiresReady: true } },
+    { path: "/translate", name: "translate", component: TranslateView, meta: { requiresReady: true } },
+    { path: "/billsaver", name: "billsaver", component: BillSaverView, meta: { requiresReady: true } },
+    { path: "/stock-trading", name: "stock-trading", component: StockTradingView, meta: { requiresReady: true } },
+    { path: "/diary", name: "diary", component: DiaryListView, meta: { requiresReady: true } },
+    { path: "/diary/new", name: "diary-new", component: DiaryFormView, meta: { requiresReady: true } },
+    { path: "/diary/:id", name: "diary-detail", component: DiaryDetailView, meta: { requiresReady: true } },
+    { path: "/diary/:id/edit", name: "diary-edit", component: DiaryFormView, meta: { requiresReady: true } },
   ],
+});
+
+router.beforeEach((to) => {
+  const token = getToken();
+  const stage = getStage();
+
+  if (to.meta.requiresReady) {
+    if (!token) return { name: "login" };
+    if (stage !== "ready") return { name: "pin" };
+  }
+
+  if (to.meta.requiresLogin) {
+    if (!token || (stage !== "pin" && stage !== "ready")) {
+      clearAuth();
+      return { name: "login" };
+    }
+    if (stage === "ready") return { name: "home" };
+  }
+
+  if (to.name === "login" && token && stage === "ready") {
+    return { name: "home" };
+  }
+  if (to.name === "login" && token && stage === "pin") {
+    return { name: "pin" };
+  }
+
+  return true;
 });

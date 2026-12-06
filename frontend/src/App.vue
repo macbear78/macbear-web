@@ -1,12 +1,46 @@
 <script setup lang="ts">
-import { RouterView } from "vue-router";
+import { computed } from "vue";
+import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
+import { clearAuth, isUnlocked } from "./auth";
+
+const route = useRoute();
+const router = useRouter();
+
+const unlocked = computed(() => {
+  void route.fullPath;
+  return isUnlocked() && !route.meta.gate;
+});
+
+function logout() {
+  clearAuth();
+  void router.replace({ name: "login" });
+}
 </script>
 
 <template>
   <div class="app">
+    <div class="bg" aria-hidden="true">
+      <div class="bg-glow bg-glow-a" />
+      <div class="bg-glow bg-glow-b" />
+      <div class="bg-grid" />
+    </div>
+
     <header class="header">
-      <RouterLink to="/" class="brand">Macbear</RouterLink>
+      <RouterLink :to="unlocked ? '/' : '/login'" class="brand">
+        <span class="brand-mark" aria-hidden="true" />
+        Macbear
+      </RouterLink>
+      <nav v-if="unlocked" class="nav" aria-label="주요 메뉴">
+        <RouterLink to="/" class="nav-link">홈</RouterLink>
+        <RouterLink to="/diary" class="nav-link">일기</RouterLink>
+        <RouterLink to="/research" class="nav-link">시장조사</RouterLink>
+        <RouterLink to="/translate" class="nav-link">단어해석</RouterLink>
+        <RouterLink to="/billsaver" class="nav-link">빌세이버</RouterLink>
+        <RouterLink to="/stock-trading" class="nav-link">주식매매</RouterLink>
+        <button type="button" class="nav-link logout" @click="logout">로그아웃</button>
+      </nav>
     </header>
+
     <main class="main">
       <RouterView />
     </main>
@@ -15,29 +49,168 @@ import { RouterView } from "vue-router";
 
 <style scoped>
 .app {
+  --ink: #14352f;
+  --ink-soft: #2a554c;
+  --mint: #7eb89f;
+  --paper: #f3f7f5;
+  --paper-deep: #e4ede9;
+  --accent: #e07a3a;
+  --accent-deep: #c45f22;
+  --line: rgba(20, 53, 47, 0.12);
+  --shadow: 0 18px 40px rgba(20, 53, 47, 0.08);
+
+  position: relative;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  color: #1a1a1a;
-  background: #f6f7f8;
+  font-family: "Figtree", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  overflow-x: hidden;
 }
+
+.bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bg-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(48px);
+  opacity: 0.55;
+  animation: drift 14s ease-in-out infinite alternate;
+}
+
+.bg-glow-a {
+  width: min(70vw, 520px);
+  height: min(70vw, 520px);
+  top: -12%;
+  right: -8%;
+  background: radial-gradient(circle, #b8dfcf 0%, transparent 70%);
+}
+
+.bg-glow-b {
+  width: min(60vw, 420px);
+  height: min(60vw, 420px);
+  bottom: -10%;
+  left: -12%;
+  background: radial-gradient(circle, #f0c9a8 0%, transparent 70%);
+  animation-delay: -4s;
+}
+
+.bg-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, black, transparent);
+}
+
 .header {
-  padding: 1rem 1.5rem;
-  background: #111;
-  color: #fff;
-}
-.brand {
-  color: inherit;
-  text-decoration: none;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-.main {
-  flex: 1;
-  max-width: 960px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding: 1.35rem 1.5rem 0.5rem;
+  max-width: 720px;
   width: 100%;
   margin: 0 auto;
-  padding: 2rem 1.5rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: "Fraunces", serif;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-decoration: none;
+  animation: rise 0.7s ease both;
+}
+
+.brand-mark {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--mint), var(--accent));
+  box-shadow: 0 0 0 4px rgba(126, 184, 159, 0.25);
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.85rem;
+  animation: rise 0.7s ease 0.05s both;
+}
+
+.nav-link {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-decoration: none;
+  padding: 0.25rem 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.nav-link:hover {
+  color: var(--ink);
+}
+
+.nav-link.router-link-active {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+.logout {
+  color: #9a5a3a;
+}
+
+.main {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1rem 1.5rem 3rem;
+}
+
+@keyframes drift {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(-18px, 22px) scale(1.06);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 </style>

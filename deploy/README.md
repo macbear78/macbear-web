@@ -23,3 +23,5 @@
 4. 이 폴더의 예시를 복사해 Nginx·`systemd`에 등록 후 `nginx -t` → `reload`, `enable --now` API 서비스  
 
 루트 `README.md`의 "Lightsail" 절도 함께 보세요.
+
+전류 수신은 MQTT 접속 없이 IoT Rule `billsaver_current_to_web` 이 `POST /api/iot/current` 로 보낸다. URL, 헤더 이름 `X-Billsaver-Iot-Secret`, 환경 변수 이름 `IOT_INGEST_SECRET`, IAM 역할 `billsaver_current_to_web_role` 은 루트 `README.md`에 있다. 비밀 값은 `backend/.env`에만 둔다.
