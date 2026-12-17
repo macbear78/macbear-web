@@ -1,5 +1,5 @@
-const STOCK_PRICE_URL =
-  "https://apis.data.go.kr/1160100/service/GetStockSecuritiesInfoService/getStockPriceInfo";
+const DEFAULT_STOCK_PRICE_URL =
+  "https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V3/getStockPriceInfo_V3";
 const MAX_LOOKBACK_DAYS = 7;
 const CACHE_TTL = 60 * 60 * 1000;
 const koreaDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" });
@@ -7,6 +7,7 @@ const cache = new Map();
 const pending = new Map();
 
 class StockApiAuthError extends Error {}
+class StockApiGoneError extends Error {}
 
 function readStockResponse(raw) {
   if (raw.trimStart().startsWith("<")) {
@@ -36,7 +37,7 @@ function quoteNumber(value) {
 }
 
 async function fetchStockPage(basDt, pageNo, key) {
-  const url = new URL(STOCK_PRICE_URL);
+  const url = new URL(process.env.STOCK_PRICE_URL?.trim() || DEFAULT_STOCK_PRICE_URL);
   url.search = new URLSearchParams({
     serviceKey: key,
     resultType: "json",
@@ -50,6 +51,7 @@ async function fetchStockPage(basDt, pageNo, key) {
 
   const { header, body } = readStockResponse(await res.text());
   const code = quoteNumber(header?.resultCode);
+  if (code === 12 || /NO_OPENAPI_SERVICE/i.test(header?.resultMsg ?? "")) throw new StockApiGoneError();
   if ([20, 30, 31, 32].includes(code) || /SERVICE_KEY|ACCESS_DENIED|UNREGISTERED_IP/i.test(header?.resultMsg ?? "")) {
     throw new StockApiAuthError();
   }
@@ -196,6 +198,12 @@ export function registerStockRoutes(api) {
       }
       return res.status(404).json({ error: "stock_prices_unavailable", detail: "최근 7일 이내에 발표된 주식시세가 없습니다." });
     } catch (error) {
+      if (error instanceof StockApiGoneError) {
+        return res.status(502).json({
+          error: "stock_api_gone",
+          detail: "시세 API 주소가 바뀌었거나 폐기되었습니다. STOCK_PRICE_URL 설정을 확인해 주세요.",
+        });
+      }
       if (error instanceof StockApiAuthError) {
         return res.status(502).json({
           error: "stock_api_auth_failed",
