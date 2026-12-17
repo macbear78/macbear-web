@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { clearAuth, getStage, getToken } from "../auth";
 import BillSaverView from "../views/BillSaverView.vue";
+import CertView from "../views/CertView.vue";
 import DiaryDetailView from "../views/DiaryDetailView.vue";
 import DiaryFormView from "../views/DiaryFormView.vue";
 import DiaryListView from "../views/DiaryListView.vue";
@@ -9,7 +10,6 @@ import LoginView from "../views/LoginView.vue";
 import PinView from "../views/PinView.vue";
 import ResearchView from "../views/ResearchView.vue";
 import StockTradingView from "../views/StockTradingView.vue";
-import TranslateView from "../views/TranslateView.vue";
 
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -28,7 +28,8 @@ export const router = createRouter({
     },
     { path: "/", name: "home", component: HomeView, meta: { requiresReady: true } },
     { path: "/research", name: "research", component: ResearchView, meta: { requiresReady: true } },
-    { path: "/translate", name: "translate", component: TranslateView, meta: { requiresReady: true } },
+    { path: "/cert", name: "cert", component: CertView, meta: { requiresReady: true } },
+    { path: "/translate", redirect: "/cert" },
     { path: "/billsaver", name: "billsaver", component: BillSaverView, meta: { requiresReady: true } },
     { path: "/stock-trading", name: "stock-trading", component: StockTradingView, meta: { requiresReady: true } },
     { path: "/diary", name: "diary", component: DiaryListView, meta: { requiresReady: true } },

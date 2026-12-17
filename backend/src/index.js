@@ -40,20 +40,26 @@ registerAuthRoutes(app);
 const api = express.Router();
 api.use(requireAuth("ready"));
 
-const TRANSLATE_SYSTEM = `You are an English–Korean dictionary assistant.
-The user sends one English word or short phrase.
-Reply in Korean only, in plain text (no markdown).
-Include: part of speech, Korean meaning(s), and one short example sentence (English + Korean).
-Keep the answer concise (under 120 words).`;
+const TERM_SYSTEM = `You are a tutor for Korean national technical qualification exams (국가기술자격 기사/산업기사, e.g. 전기기사, 정보처리기사, 산업안전기사).
+The user sends one technical term (Korean or English) and optionally the exam name.
+Reply in Korean only, in plain text (no markdown symbols like #, *, or tables).
+Use this structure with these exact labels, each on its own line:
+정의: one or two sentences.
+핵심 내용: 2-4 short lines starting with "- " (formulas, units, components, principles as relevant).
+시험 포인트: 1-3 short lines starting with "- " on how it is typically asked and common traps.
+연관 용어: a few related terms separated by commas.
+If the term is ambiguous, explain the meaning most relevant to the given exam (or to 기사 exams generally).
+Keep the answer under 250 words.`;
 
-api.post("/translate", async (req, res) => {
-  const word = String(req.body?.word ?? "").trim();
-  if (!word) {
-    res.status(400).json({ error: "word_required", detail: "영어 단어를 입력해 주세요." });
+api.post("/cert/term", async (req, res) => {
+  const term = String(req.body?.term ?? "").trim();
+  const exam = String(req.body?.exam ?? "").trim();
+  if (!term) {
+    res.status(400).json({ error: "term_required", detail: "용어를 입력해 주세요." });
     return;
   }
-  if (word.length > 200) {
-    res.status(400).json({ error: "word_too_long", detail: "입력이 너무 깁니다." });
+  if (term.length > 200 || exam.length > 60) {
+    res.status(400).json({ error: "term_too_long", detail: "입력이 너무 깁니다." });
     return;
   }
   if (!isClaudeConfigured()) {
@@ -66,15 +72,15 @@ api.post("/translate", async (req, res) => {
 
   try {
     const { text } = await sendClaudeMessage(
-      `Translate and explain this English word or phrase: ${word}`,
-      { system: TRANSLATE_SYSTEM }
+      exam ? `자격증 종목: ${exam}\n용어: ${term}` : `용어: ${term}`,
+      { system: TERM_SYSTEM }
     );
-    res.json({ word, meaning: text.trim() });
+    res.json({ term, exam, explanation: text.trim() });
   } catch (err) {
-    console.error("translate error:", err.message);
+    console.error("cert term error:", err.message);
     res.status(502).json({
-      error: "translate_failed",
-      detail: err.message ?? "해석에 실패했습니다.",
+      error: "term_failed",
+      detail: "용어 해석에 실패했습니다. 잠시 후 다시 시도해 주세요.",
     });
   }
 });

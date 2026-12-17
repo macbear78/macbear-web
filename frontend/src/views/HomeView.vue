@@ -59,10 +59,10 @@ import { RouterLink } from "vue-router";
         <span class="tool-desc">소규모 사업장 IoT, 어디에 팔지 먼저 본다.</span>
       </RouterLink>
 
-      <RouterLink to="/translate" class="tool">
+      <RouterLink to="/cert" class="tool">
         <span class="tool-label">도구 03</span>
-        <strong class="tool-title">영어 단어 해석</strong>
-        <span class="tool-desc">기술 문서의 단어를 붙잡고 앞으로 간다.</span>
+        <strong class="tool-title">기사자격증</strong>
+        <span class="tool-desc">용어를 붙잡고, 문제집으로 반복해서 푼다.</span>
       </RouterLink>
 
       <RouterLink to="/billsaver" class="tool">
