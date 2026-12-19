@@ -2,6 +2,7 @@ import cors from "cors";
 import express from "express";
 import "dotenv/config";
 import { registerAuthRoutes, requireAuth } from "./auth.js";
+import { registerCertQuizSetRoutes } from "./certQuizSets.js";
 import { isClaudeConfigured, sendClaudeMessage } from "./claude.js";
 import { registerDeliveryLogRoutes } from "./deliveryLogs.js";
 import { registerDiaryRoutes } from "./diaries.js";
@@ -21,7 +22,11 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json());
+const jsonBody = express.json();
+// Quiz set uploads parse their own, larger body in certQuizSets.js.
+app.use((req, res, next) =>
+  req.method === "POST" && req.path === "/api/cert/quiz-sets" ? next() : jsonBody(req, res, next)
+);
 
 app.get("/api/health", async (_req, res) => {
   let dbOk = false;
@@ -142,6 +147,7 @@ api.post("/research", async (req, res) => {
   }
 });
 
+registerCertQuizSetRoutes(api);
 registerDiaryRoutes(api);
 registerResearchDocRoutes(api);
 registerDeliveryLogRoutes(api);

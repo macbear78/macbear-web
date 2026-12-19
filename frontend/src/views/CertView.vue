@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { apiFetch } from "../api";
 import {
   SAMPLE_QUIZ,
   circled,
-  loadQuizSets,
+  createQuizSet,
+  deleteQuizSet,
+  fetchQuizSets,
+  migrateLocalQuizSets,
   parseQuiz,
   questionLabel,
-  saveQuizSets,
   subjectsOf,
   type QuizQuestion,
   type QuizSet,
@@ -57,7 +59,10 @@ async function explainTerm(value = term.value) {
 }
 
 /* ---------- 객관식 문제집 ---------- */
-const sets = ref<QuizSet[]>(loadQuizSets());
+const sets = ref<QuizSet[]>([]);
+const setsLoading = ref(true);
+const setsError = ref("");
+const uploading = ref(false);
 const uploadError = ref("");
 const uploadNotice = ref("");
 const fileInput = ref<HTMLInputElement | null>(null);
@@ -122,34 +127,52 @@ async function onFile(event: Event) {
     uploadError.value = "파일이 너무 큽니다 (최대 2MB).";
     return;
   }
+  let parsed;
   try {
-    const { skipped, ...parsed } = parseQuiz(await file.text(), file.name.replace(/\.json$/i, ""));
-    const set: QuizSet = {
-      id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      createdAt: new Date().toISOString(),
-      ...parsed,
-    };
-    const next = [set, ...sets.value];
-    saveQuizSets(next);
-    sets.value = next;
+    parsed = parseQuiz(await file.text(), file.name.replace(/\.json$/i, ""));
+  } catch (err) {
+    uploadError.value = err instanceof Error ? err.message : "파일을 읽지 못했습니다.";
+    return;
+  }
+  const { skipped, ...content } = parsed;
+  uploading.value = true;
+  try {
+    const set = await createQuizSet(content);
+    sets.value = [set, ...sets.value];
     uploadNotice.value =
-      `“${set.title}” 문제집을 만들었습니다 (${set.questions.length}문제).` +
+      `“${set.title}” 문제집을 서버에 저장했습니다 (${set.questions.length}문제).` +
       (skipped.length ? ` 삭제 문항 ${skipped.length}개(${skipped.join(", ")})는 뺐습니다.` : "");
   } catch (err) {
-    uploadError.value =
-      err instanceof DOMException
-        ? "브라우저 저장 공간이 부족합니다. 안 쓰는 문제집을 지워 주세요."
-        : err instanceof Error
-          ? err.message
-          : "파일을 읽지 못했습니다.";
+    uploadError.value = err instanceof Error ? err.message : "문제집을 저장하지 못했습니다.";
+  } finally {
+    uploading.value = false;
   }
 }
 
-function removeSet(set: QuizSet) {
+async function loadSets() {
+  setsLoading.value = true;
+  setsError.value = "";
+  try {
+    const moved = await migrateLocalQuizSets();
+    sets.value = await fetchQuizSets();
+    if (moved) uploadNotice.value = `이 브라우저에 있던 문제집 ${moved}개를 서버로 옮겼습니다.`;
+  } catch (err) {
+    setsError.value = err instanceof Error ? err.message : "문제집을 불러오지 못했습니다.";
+  } finally {
+    setsLoading.value = false;
+  }
+}
+
+onMounted(loadSets);
+
+async function removeSet(set: QuizSet) {
   if (!confirm(`“${set.title}” 문제집을 삭제할까요?`)) return;
-  const next = sets.value.filter((s) => s.id !== set.id);
-  saveQuizSets(next);
-  sets.value = next;
+  try {
+    await deleteQuizSet(set.id);
+    sets.value = sets.value.filter((s) => s.id !== set.id);
+  } catch (err) {
+    setsError.value = err instanceof Error ? err.message : "문제집을 삭제하지 못했습니다.";
+  }
 }
 
 function downloadSample() {
@@ -381,7 +404,9 @@ const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
           <h2 class="card-title">JSON으로 문제집 만들기</h2>
           <div class="actions">
             <input ref="fileInput" type="file" accept=".json,application/json" class="visually-hidden" @change="onFile" />
-            <button type="button" class="btn" @click="fileInput?.click()">JSON 파일 업로드</button>
+            <button type="button" class="btn" :disabled="uploading" @click="fileInput?.click()">
+              {{ uploading ? "저장 중…" : "JSON 파일 업로드" }}
+            </button>
             <button type="button" class="btn secondary" @click="downloadSample">예시 파일 받기</button>
           </div>
           <p v-if="uploadError" class="error" role="alert">{{ uploadError }}</p>
@@ -395,7 +420,7 @@ const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
               <li><code>title</code> 대신 <code>exam</code>, <code>year</code>, <code>round</code>를 넣으면 "시험명 2013년 4회"처럼 제목을 만듭니다.</li>
               <li><code>"deleted": true</code>이거나 보기와 정답이 없는 문항은 삭제 문항으로 보고 뺍니다.</li>
               <li>한글 키(<code>문제</code>, <code>보기</code>, <code>정답</code>, <code>해설</code>)와 문제 배열만 있는 파일도 됩니다.</li>
-              <li>문제집은 이 브라우저에 저장됩니다. 다른 기기에서는 파일을 다시 올려 주세요.</li>
+              <li>문제집은 서버에 저장되어 다른 기기에서도 그대로 풀 수 있습니다.</li>
             </ul>
           </details>
         </div>
@@ -405,7 +430,9 @@ const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
             <h2 class="card-title">내 문제집</h2>
             <label class="small"><input v-model="shuffle" type="checkbox" /> 문제 순서 섞기</label>
           </div>
-          <p v-if="!sets.length" class="placeholder">아직 문제집이 없습니다. JSON 파일을 올려 주세요.</p>
+          <p v-if="setsError" class="error" role="alert">{{ setsError }}</p>
+          <p v-if="setsLoading" class="placeholder">문제집을 불러오는 중…</p>
+          <p v-else-if="!sets.length" class="placeholder">아직 문제집이 없습니다. JSON 파일을 올려 주세요.</p>
           <ul v-else class="set-list">
             <li v-for="set in sets" :key="set.id" class="set">
               <div>

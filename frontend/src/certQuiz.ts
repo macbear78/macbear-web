@@ -1,3 +1,5 @@
+import { apiFetch } from "./api";
+
 export interface QuizQuestion {
   question: string;
   options: string[];
@@ -194,7 +196,28 @@ export function questionLabel(q: QuizQuestion) {
   return q.number ? `${q.number}번` : "";
 }
 
-export function loadQuizSets(): QuizSet[] {
+async function request(url: string, init?: RequestInit) {
+  const res = await apiFetch(url, init);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail ?? "요청에 실패했습니다.");
+  return data;
+}
+
+export async function fetchQuizSets(): Promise<QuizSet[]> {
+  const data = await request("/api/cert/quiz-sets");
+  return Array.isArray(data.items) ? data.items : [];
+}
+
+export async function createQuizSet(set: { title: string; questions: QuizQuestion[] }): Promise<QuizSet> {
+  return request("/api/cert/quiz-sets", { method: "POST", body: JSON.stringify(set) });
+}
+
+export async function deleteQuizSet(id: string) {
+  await request(`/api/cert/quiz-sets/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+/** Sets saved in this browser before they moved to the server. */
+function loadLocalQuizSets(): QuizSet[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     const sets = raw ? JSON.parse(raw) : [];
@@ -204,6 +227,21 @@ export function loadQuizSets(): QuizSet[] {
   }
 }
 
-export function saveQuizSets(sets: QuizSet[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(sets));
+/** Uploads sets left in this browser's storage to the server, oldest first, then forgets them locally. */
+export async function migrateLocalQuizSets() {
+  const local = loadLocalQuizSets();
+  if (!local.length) return 0;
+  const remaining: QuizSet[] = [];
+  let moved = 0;
+  for (const set of [...local].reverse()) {
+    try {
+      await createQuizSet({ title: set.title, questions: set.questions });
+      moved += 1;
+    } catch {
+      remaining.unshift(set);
+    }
+  }
+  if (remaining.length) localStorage.setItem(STORAGE_KEY, JSON.stringify(remaining));
+  else localStorage.removeItem(STORAGE_KEY);
+  return moved;
 }
