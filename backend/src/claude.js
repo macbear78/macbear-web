@@ -23,12 +23,12 @@ function getClient() {
 
 /**
  * @param {string} userMessage
- * @param {{ system?: string }} [options]
+ * @param {{ system?: string, maxTokens?: number }} [options]
  */
 export async function sendClaudeMessage(userMessage, options = {}) {
   const anthropic = getClient();
   const model = process.env.CLAUDE_MODEL ?? "claude-sonnet-5";
-  const max_tokens = Number(process.env.CLAUDE_MAX_TOKENS ?? 1024);
+  const max_tokens = options.maxTokens ?? Number(process.env.CLAUDE_MAX_TOKENS ?? 1024);
 
   const message = await anthropic.messages.create({
     model,
@@ -42,5 +42,5 @@ export async function sendClaudeMessage(userMessage, options = {}) {
     .map((block) => block.text)
     .join("");
 
-  return { text, model: message.model, id: message.id };
+  return { text, model: message.model, id: message.id, stopReason: message.stop_reason };
 }
