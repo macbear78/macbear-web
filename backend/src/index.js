@@ -3,6 +3,7 @@ import express from "express";
 import "dotenv/config";
 import { registerAuthRoutes, requireAuth } from "./auth.js";
 import { isClaudeConfigured, sendClaudeMessage } from "./claude.js";
+import { registerDeliveryLogRoutes } from "./deliveryLogs.js";
 import { registerDiaryRoutes } from "./diaries.js";
 import { registerIotIngestRoute, registerIotReadRoute } from "./iotCurrent.js";
 import { registerResearchDocRoutes } from "./researchDocs.js";
@@ -142,6 +143,7 @@ api.post("/research", async (req, res) => {
 
 registerDiaryRoutes(api);
 registerResearchDocRoutes(api);
+registerDeliveryLogRoutes(api);
 registerIotReadRoute(api);
 registerStockRoutes(api);
 

@@ -38,3 +38,22 @@ CREATE TABLE IF NOT EXISTS research_docs (
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_research_docs_updated (updated_at DESC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Motorcycle delivery log (오토바이 배달일지): one row per work session.
+CREATE TABLE IF NOT EXISTS delivery_logs (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  work_date DATE NOT NULL,
+  platform VARCHAR(30) NOT NULL,
+  start_time TIME NULL,
+  end_time TIME NULL,
+  work_minutes SMALLINT UNSIGNED NULL,
+  deliveries SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  earnings INT UNSIGNED NOT NULL DEFAULT 0,
+  distance_km DECIMAL(6,1) NULL,
+  fuel_cost INT UNSIGNED NOT NULL DEFAULT 0,
+  other_cost INT UNSIGNED NOT NULL DEFAULT 0,
+  memo TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_delivery_logs_date (work_date DESC, id DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

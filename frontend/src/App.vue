@@ -86,6 +86,7 @@ function logout() {
           </div>
         </div>
         <RouterLink to="/cert" class="nav-link">기사자격증</RouterLink>
+        <RouterLink to="/delivery" class="nav-link">배달일지</RouterLink>
         <RouterLink to="/billsaver" class="nav-link">빌세이버</RouterLink>
         <RouterLink to="/stock-trading" class="nav-link">주식매매</RouterLink>
         <button type="button" class="nav-link logout" @click="logout">로그아웃</button>

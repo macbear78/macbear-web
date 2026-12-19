@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import { clearAuth, getStage, getToken } from "../auth";
 import BillSaverView from "../views/BillSaverView.vue";
 import CertView from "../views/CertView.vue";
+import DeliveryView from "../views/DeliveryView.vue";
 import DiaryDetailView from "../views/DiaryDetailView.vue";
 import DiaryFormView from "../views/DiaryFormView.vue";
 import DiaryListView from "../views/DiaryListView.vue";
@@ -40,6 +41,7 @@ export const router = createRouter({
     },
     { path: "/cert", name: "cert", component: CertView, meta: { requiresReady: true } },
     { path: "/translate", redirect: "/cert" },
+    { path: "/delivery", name: "delivery", component: DeliveryView, meta: { requiresReady: true } },
     { path: "/billsaver", name: "billsaver", component: BillSaverView, meta: { requiresReady: true } },
     { path: "/stock-trading", name: "stock-trading", component: StockTradingView, meta: { requiresReady: true } },
     { path: "/diary", name: "diary", component: DiaryListView, meta: { requiresReady: true } },
