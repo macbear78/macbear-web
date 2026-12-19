@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { apiFetch } from "../api";
+import ProjectNotes from "../components/ProjectNotes.vue";
 
 type Reading = { currentA: number; measuredAt: string };
 
@@ -101,11 +102,138 @@ onUnmounted(() => {
       </div>
     </div>
 
+    <section class="devices" aria-labelledby="devices-title">
+      <h2 id="devices-title" class="section-title">준비 중인 기기</h2>
+      <article class="device">
+        <div class="device-head">
+          <span class="device-icon light" aria-hidden="true" />
+          <strong class="device-name">맥조명체크기</strong>
+          <span class="status">준비 중</span>
+        </div>
+        <p class="device-desc">
+          집 조명이 켜져 있는지 꺼져 있는지 확인하고, 깜빡 켜 두고 나왔으면 밖에서도 바로 끌 수 있게 한다.
+        </p>
+        <ul class="device-steps">
+          <li>조명 켜짐/꺼짐 상태 확인</li>
+          <li>켜져 있으면 원격으로 끄기</li>
+        </ul>
+      </article>
+      <article class="device">
+        <div class="device-head">
+          <span class="device-icon plug" aria-hidden="true" />
+          <strong class="device-name">맥콘센트</strong>
+          <span class="status">준비 중</span>
+        </div>
+        <p class="device-desc">
+          아무도 안 보는데 TV가 켜져 있으면 콘센트 전원을 끊어서 쓸데없이 새는 전기를 줄인다.
+        </p>
+        <ul class="device-steps">
+          <li>TV 켜짐 여부 확인</li>
+          <li>안 볼 때 콘센트 전원 차단으로 전기 낭비 줄이기</li>
+        </ul>
+      </article>
+    </section>
+
+    <ProjectNotes project="billsaver" :tags="['전체', '맥조명체크기', '맥콘센트', '전류 측정']" />
+
     <RouterLink to="/" class="back">홈으로</RouterLink>
   </section>
 </template>
 
 <style scoped>
+.devices {
+  margin: 1.75rem 0 0;
+}
+
+.section-title {
+  margin: 0 0 0.75rem;
+  font-family: "Fraunces", serif;
+  font-size: 1.3rem;
+  font-weight: 500;
+  color: var(--ink, #14352f);
+}
+
+.device {
+  margin-bottom: 0.75rem;
+  padding: 1rem 1.15rem;
+  border-radius: 16px;
+  border: 1.5px dashed rgba(224, 122, 58, 0.45);
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.device-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.device-icon {
+  width: 1.9rem;
+  height: 1.9rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(126, 184, 159, 0.25);
+  position: relative;
+}
+
+/* Bulb: a warm dot. Plug: two prongs. */
+.device-icon.light::after {
+  content: "";
+  position: absolute;
+  inset: 0.5rem;
+  border-radius: 50%;
+  background: #f2b33d;
+  box-shadow: 0 0 8px rgba(242, 179, 61, 0.8);
+}
+
+.device-icon.plug::before,
+.device-icon.plug::after {
+  content: "";
+  position: absolute;
+  top: 0.55rem;
+  width: 0.2rem;
+  height: 0.8rem;
+  border-radius: 2px;
+  background: var(--ink, #14352f);
+}
+
+.device-icon.plug::before {
+  left: 0.6rem;
+}
+
+.device-icon.plug::after {
+  right: 0.6rem;
+}
+
+.device-name {
+  font-size: 1.05rem;
+  color: var(--ink, #14352f);
+}
+
+.status {
+  margin-left: auto;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: 999px;
+  color: var(--accent-deep, #c45f22);
+  background: rgba(224, 122, 58, 0.12);
+}
+
+.device-desc {
+  margin: 0.6rem 0 0.4rem;
+  line-height: 1.6;
+  color: var(--ink, #14352f);
+}
+
+.device-steps {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--ink-soft, #2a554c);
+}
+
 .page {
   animation: rise 0.7s ease both;
 }
