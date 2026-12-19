@@ -112,9 +112,18 @@ function isRemoved(item: Record<string, unknown>) {
   return noOptions && answer === undefined;
 }
 
+/** A question the exam itself scores as having no correct answer (e.g. "no_answer": true or 정답 "없음"). */
+function hasNoAnswer(item: Record<string, unknown>) {
+  if (item.no_answer === true || item.noAnswer === true || item["정답없음"] === true) return true;
+  const answer = pick(item, ["answerIndex", "answer", "정답", "correct", "답"]);
+  return typeof answer === "string" && /^(답\s*)?없음$|^정답\s*없음$|^none$/i.test(answer.trim());
+}
+
 export interface ParsedQuiz extends Omit<QuizSet, "id" | "createdAt"> {
   /** Labels of questions left out because they were removed from the exam, e.g. ["47번", "60번"]. */
   skipped: string[];
+  /** Labels of questions left out because the exam scores them as having no correct answer. */
+  noAnswer: string[];
 }
 
 /** Parses an uploaded question bank. Throws an Error with a Korean message on bad input. */
@@ -141,6 +150,7 @@ export function parseQuiz(text: string, fallbackTitle: string): ParsedQuiz {
 
   const questions: QuizQuestion[] = [];
   const skipped: string[] = [];
+  const noAnswer: string[] = [];
   list.forEach((entry, index) => {
     if (!entry || typeof entry !== "object") throw new Error(`${index + 1}번째 문제의 형식이 올바르지 않습니다.`);
     const item = entry as Record<string, unknown>;
@@ -149,6 +159,10 @@ export function parseQuiz(text: string, fallbackTitle: string): ParsedQuiz {
 
     if (isRemoved(item)) {
       skipped.push(`${n}번`);
+      return;
+    }
+    if (hasNoAnswer(item)) {
+      noAnswer.push(`${n}번`);
       return;
     }
 
@@ -178,8 +192,8 @@ export function parseQuiz(text: string, fallbackTitle: string): ParsedQuiz {
     });
   });
 
-  if (!questions.length) throw new Error("풀 수 있는 문제가 없습니다. 모든 문항이 삭제 문항으로 표시되어 있습니다.");
-  return { title, questions, skipped };
+  if (!questions.length) throw new Error("풀 수 있는 문제가 없습니다. 모든 문항이 삭제되었거나 정답이 없는 문항입니다.");
+  return { title, questions, skipped, noAnswer };
 }
 
 /** Subjects in the order they first appear, with how many questions each has. */

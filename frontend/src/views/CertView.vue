@@ -134,14 +134,15 @@ async function onFile(event: Event) {
     uploadError.value = err instanceof Error ? err.message : "파일을 읽지 못했습니다.";
     return;
   }
-  const { skipped, ...content } = parsed;
+  const { skipped, noAnswer, ...content } = parsed;
   uploading.value = true;
   try {
     const set = await createQuizSet(content);
     sets.value = [set, ...sets.value];
     uploadNotice.value =
       `“${set.title}” 문제집을 서버에 저장했습니다 (${set.questions.length}문제).` +
-      (skipped.length ? ` 삭제 문항 ${skipped.length}개(${skipped.join(", ")})는 뺐습니다.` : "");
+      (skipped.length ? ` 삭제 문항 ${skipped.length}개(${skipped.join(", ")})는 뺐습니다.` : "") +
+      (noAnswer.length ? ` 정답 없는 문항 ${noAnswer.length}개(${noAnswer.join(", ")})도 뺐습니다.` : "");
   } catch (err) {
     uploadError.value = err instanceof Error ? err.message : "문제집을 저장하지 못했습니다.";
   } finally {
@@ -419,6 +420,7 @@ const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
               <li><code>number</code>(문항 번호)와 <code>subject</code>(과목)를 넣으면 원래 번호로 표시되고 과목별로 풀 수 있습니다.</li>
               <li><code>title</code> 대신 <code>exam</code>, <code>year</code>, <code>round</code>를 넣으면 "시험명 2013년 4회"처럼 제목을 만듭니다.</li>
               <li><code>"deleted": true</code>이거나 보기와 정답이 없는 문항은 삭제 문항으로 보고 뺍니다.</li>
+              <li><code>"no_answer": true</code>이거나 정답이 "없음"인 문항(답 없음 처리된 문항)도 뺍니다.</li>
               <li>한글 키(<code>문제</code>, <code>보기</code>, <code>정답</code>, <code>해설</code>)와 문제 배열만 있는 파일도 됩니다.</li>
               <li>문제집은 서버에 저장되어 다른 기기에서도 그대로 풀 수 있습니다.</li>
             </ul>
