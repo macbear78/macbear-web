@@ -6,7 +6,9 @@ import {
   circled,
   loadQuizSets,
   parseQuiz,
+  questionLabel,
   saveQuizSets,
+  subjectsOf,
   type QuizQuestion,
   type QuizSet,
 } from "../certQuiz";
@@ -67,6 +69,8 @@ const position = ref(0);
 const chosen = ref<number | null>(null);
 const results = ref<{ index: number; picked: number; correct: boolean }[]>([]);
 const finished = ref(false);
+/** What part of the set is being solved, e.g. "기획" or "오답"; empty for the whole set. */
+const activeScope = ref("");
 
 const current = computed<QuizQuestion | null>(() => {
   if (!activeSet.value || finished.value) return null;
@@ -76,6 +80,35 @@ const correctCount = computed(() => results.value.filter((r) => r.correct).lengt
 const wrongResults = computed(() => results.value.filter((r) => !r.correct));
 const scorePercent = computed(() =>
   results.value.length ? Math.round((correctCount.value / results.value.length) * 100) : 0
+);
+
+/** 기사 필기 기준: 과목마다 40점 이상, 전체 평균 60점 이상. */
+const subjectScores = computed(() => {
+  const set = activeSet.value;
+  if (!set) return [];
+  const bySubject = new Map<string, { total: number; correct: number }>();
+  for (const r of results.value) {
+    const subject = set.questions[r.index]?.subject;
+    if (!subject) continue;
+    const row = bySubject.get(subject) ?? { total: 0, correct: 0 };
+    row.total += 1;
+    if (r.correct) row.correct += 1;
+    bySubject.set(subject, row);
+  }
+  return [...bySubject].map(([name, row]) => ({
+    name,
+    ...row,
+    percent: Math.round((row.correct / row.total) * 100),
+  }));
+});
+
+/** The exam averages the subject scores (each out of 100), not the overall share of correct answers. */
+const subjectAverage = computed(() => {
+  const rows = subjectScores.value;
+  return rows.length ? Math.round(rows.reduce((sum, r) => sum + (r.correct / r.total) * 100, 0) / rows.length) : 0;
+});
+const passed = computed(
+  () => subjectAverage.value >= 60 && subjectScores.value.every((r) => r.correct / r.total >= 0.4)
 );
 
 async function onFile(event: Event) {
@@ -90,7 +123,7 @@ async function onFile(event: Event) {
     return;
   }
   try {
-    const parsed = parseQuiz(await file.text(), file.name.replace(/\.json$/i, ""));
+    const { skipped, ...parsed } = parseQuiz(await file.text(), file.name.replace(/\.json$/i, ""));
     const set: QuizSet = {
       id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       createdAt: new Date().toISOString(),
@@ -99,7 +132,9 @@ async function onFile(event: Event) {
     const next = [set, ...sets.value];
     saveQuizSets(next);
     sets.value = next;
-    uploadNotice.value = `“${set.title}” 문제집을 만들었습니다 (${set.questions.length}문제).`;
+    uploadNotice.value =
+      `“${set.title}” 문제집을 만들었습니다 (${set.questions.length}문제).` +
+      (skipped.length ? ` 삭제 문항 ${skipped.length}개(${skipped.join(", ")})는 뺐습니다.` : "");
   } catch (err) {
     uploadError.value =
       err instanceof DOMException
@@ -136,8 +171,9 @@ function shuffled(indexes: number[]) {
   return copy;
 }
 
-function startQuiz(set: QuizSet, indexes = set.questions.map((_, i) => i)) {
+function startQuiz(set: QuizSet, indexes = set.questions.map((_, i) => i), scope = "") {
   activeSet.value = set;
+  activeScope.value = scope;
   order.value = shuffle.value ? shuffled(indexes) : indexes;
   position.value = 0;
   chosen.value = null;
@@ -164,8 +200,19 @@ function next() {
   chosen.value = null;
 }
 
+function startSubject(set: QuizSet, subject: string) {
+  const indexes = set.questions.flatMap((q, i) => (q.subject === subject ? [i] : []));
+  startQuiz(set, indexes, subject);
+}
+
 function retryWrong() {
-  if (activeSet.value) startQuiz(activeSet.value, wrongResults.value.map((r) => r.index));
+  if (activeSet.value) startQuiz(activeSet.value, wrongResults.value.map((r) => r.index), "오답");
+}
+
+function restart() {
+  if (!activeSet.value) return;
+  if (activeScope.value && activeScope.value !== "오답") startSubject(activeSet.value, activeScope.value);
+  else startQuiz(activeSet.value);
 }
 
 function exitQuiz() {
@@ -237,13 +284,18 @@ const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
       <!-- 문제 풀이 -->
       <div v-if="activeSet" class="card">
         <div class="card-head">
-          <h2 class="card-title">{{ activeSet.title }}</h2>
+          <h2 class="card-title">
+            {{ activeSet.title }}<span v-if="activeScope" class="muted"> · {{ activeScope }}</span>
+          </h2>
           <button type="button" class="link" @click="exitQuiz">목록으로</button>
         </div>
 
         <template v-if="current">
           <p class="progress">
             {{ position + 1 }} / {{ order.length }} · 맞힘 {{ correctCount }}
+            <span v-if="current.number || current.subject" class="q-tag">
+              {{ [questionLabel(current), current.subject].filter(Boolean).join(" · ") }}
+            </span>
           </p>
           <div class="progress-bar" aria-hidden="true">
             <span :style="{ width: ((position + (chosen !== null ? 1 : 0)) / order.length) * 100 + '%' }" />
@@ -280,11 +332,32 @@ const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
           <p class="score">
             {{ results.length }}문제 중 <strong>{{ correctCount }}</strong>문제 정답 ({{ scorePercent }}점)
           </p>
+          <div v-if="subjectScores.length > 1" class="subject-scores">
+            <table>
+              <thead>
+                <tr><th scope="col">과목</th><th scope="col">정답</th><th scope="col">점수</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in subjectScores" :key="row.name" :class="{ fail: row.correct / row.total < 0.4 }">
+                  <th scope="row">{{ row.name }}</th>
+                  <td>{{ row.correct }} / {{ row.total }}</td>
+                  <td>{{ row.percent }}점<span v-if="row.correct / row.total < 0.4"> · 과락</span></td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="small muted">
+              과목 평균 {{ subjectAverage }}점 · 기사 필기 합격 기준: 과목마다 40점 이상, 평균 60점 이상.
+              <strong :class="passed ? 'ok' : 'error'">{{ passed ? "합격권" : "불합격권" }}</strong>
+            </p>
+          </div>
           <div v-if="wrongResults.length" class="wrong-list">
             <h3 class="sub">틀린 문제</h3>
             <ul>
               <li v-for="r in wrongResults" :key="r.index">
-                <p class="question small">{{ activeSet.questions[r.index].question }}</p>
+                <p class="question small">
+                  <span v-if="activeSet.questions[r.index].number" class="q-num">{{ questionLabel(activeSet.questions[r.index]) }}</span>
+                  {{ activeSet.questions[r.index].question }}
+                </p>
                 <p class="small">
                   내 답 <span class="error">{{ circled(r.picked) }} {{ activeSet.questions[r.index].options[r.picked] }}</span>
                   · 정답 <span class="ok">{{ circled(activeSet.questions[r.index].answer) }} {{ activeSet.questions[r.index].options[activeSet.questions[r.index].answer] }}</span>
@@ -297,7 +370,7 @@ const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
           </div>
           <div class="actions">
             <button v-if="wrongResults.length" type="button" class="btn" @click="retryWrong">오답만 다시 풀기</button>
-            <button type="button" class="btn secondary" @click="startQuiz(activeSet)">처음부터 다시</button>
+            <button type="button" class="btn secondary" @click="restart">처음부터 다시</button>
           </div>
         </template>
       </div>
@@ -318,6 +391,9 @@ const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
             <pre>{{ JSON.stringify(SAMPLE_QUIZ, null, 2) }}</pre>
             <ul class="small muted">
               <li><code>answer</code>는 1부터 시작하는 번호(1~4), "③", "C", 또는 보기 내용 그대로 넣어도 됩니다.</li>
+              <li><code>number</code>(문항 번호)와 <code>subject</code>(과목)를 넣으면 원래 번호로 표시되고 과목별로 풀 수 있습니다.</li>
+              <li><code>title</code> 대신 <code>exam</code>, <code>year</code>, <code>round</code>를 넣으면 "시험명 2013년 4회"처럼 제목을 만듭니다.</li>
+              <li><code>"deleted": true</code>이거나 보기와 정답이 없는 문항은 삭제 문항으로 보고 뺍니다.</li>
               <li>한글 키(<code>문제</code>, <code>보기</code>, <code>정답</code>, <code>해설</code>)와 문제 배열만 있는 파일도 됩니다.</li>
               <li>문제집은 이 브라우저에 저장됩니다. 다른 기기에서는 파일을 다시 올려 주세요.</li>
             </ul>
@@ -337,8 +413,20 @@ const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
                 <span class="small muted"> · {{ set.questions.length }}문제 · {{ dateFormat.format(new Date(set.createdAt)) }}</span>
               </div>
               <div class="actions tight">
-                <button type="button" class="btn" @click="startQuiz(set)">풀기</button>
+                <button type="button" class="btn" @click="startQuiz(set)">전체 풀기</button>
                 <button type="button" class="link danger" @click="removeSet(set)">삭제</button>
+              </div>
+              <div v-if="subjectsOf(set).length > 1" class="subject-row">
+                <span class="small muted">과목별</span>
+                <button
+                  v-for="subject in subjectsOf(set)"
+                  :key="subject.name"
+                  type="button"
+                  class="subject-btn"
+                  @click="startSubject(set, subject.name)"
+                >
+                  {{ subject.name }} <span class="muted">{{ subject.count }}</span>
+                </button>
               </div>
             </li>
           </ul>
@@ -592,6 +680,69 @@ const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
   gap: 0.6rem;
   padding: 0.75rem 0;
   border-bottom: 1px solid var(--line);
+}
+
+.subject-row {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.subject-btn {
+  padding: 0.3rem 0.7rem;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+}
+
+.subject-btn:hover {
+  border-color: var(--mint);
+}
+
+.q-tag {
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(126, 184, 159, 0.22);
+  color: var(--ink);
+}
+
+.q-num {
+  font-weight: 700;
+  margin-right: 0.25rem;
+}
+
+.subject-scores {
+  margin: 0.5rem 0 1rem;
+}
+
+.subject-scores table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.subject-scores th,
+.subject-scores td {
+  padding: 0.45rem 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.subject-scores thead th {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.subject-scores tr.fail td,
+.subject-scores tr.fail th {
+  color: #b23a2f;
 }
 
 .set:last-child {
