@@ -7,6 +7,7 @@ import DiaryFormView from "../views/DiaryFormView.vue";
 import DiaryListView from "../views/DiaryListView.vue";
 import HomeView from "../views/HomeView.vue";
 import LoginView from "../views/LoginView.vue";
+import MarketingView from "../views/MarketingView.vue";
 import PinView from "../views/PinView.vue";
 import ResearchDocView from "../views/ResearchDocView.vue";
 import ResearchView from "../views/ResearchView.vue";
@@ -30,6 +31,13 @@ export const router = createRouter({
     { path: "/", name: "home", component: HomeView, meta: { requiresReady: true } },
     { path: "/research", name: "research", component: ResearchView, meta: { requiresReady: true } },
     { path: "/research/:id", name: "research-doc", component: ResearchDocView, meta: { requiresReady: true } },
+    { path: "/marketing", redirect: "/marketing/youtube" },
+    {
+      path: "/marketing/:channel(youtube|instagram|blog)",
+      name: "marketing",
+      component: MarketingView,
+      meta: { requiresReady: true },
+    },
     { path: "/cert", name: "cert", component: CertView, meta: { requiresReady: true } },
     { path: "/translate", redirect: "/cert" },
     { path: "/billsaver", name: "billsaver", component: BillSaverView, meta: { requiresReady: true } },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import { clearAuth, isUnlocked } from "./auth";
 
@@ -15,6 +15,34 @@ const unlocked = computed(() => {
 function inSection(prefix: string) {
   return route.path === prefix || route.path.startsWith(`${prefix}/`);
 }
+
+const MARKETING_LINKS = [
+  { to: "/marketing/youtube", label: "유튜브" },
+  { to: "/marketing/instagram", label: "인스타그램" },
+  { to: "/marketing/blog", label: "블로그" },
+];
+
+const marketingOpen = ref(false);
+const marketingMenu = ref<HTMLElement | null>(null);
+
+watch(() => route.fullPath, () => (marketingOpen.value = false));
+
+function onDocumentClick(event: MouseEvent) {
+  if (marketingOpen.value && !marketingMenu.value?.contains(event.target as Node)) marketingOpen.value = false;
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape") marketingOpen.value = false;
+}
+
+onMounted(() => {
+  document.addEventListener("click", onDocumentClick);
+  document.addEventListener("keydown", onKeydown);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener("click", onDocumentClick);
+  document.removeEventListener("keydown", onKeydown);
+});
 
 function logout() {
   clearAuth();
@@ -39,6 +67,24 @@ function logout() {
         <RouterLink to="/" class="nav-link">홈</RouterLink>
         <RouterLink to="/diary" class="nav-link" :class="{ 'router-link-active': inSection('/diary') }">일기</RouterLink>
         <RouterLink to="/research" class="nav-link" :class="{ 'router-link-active': inSection('/research') }">시장조사</RouterLink>
+        <div ref="marketingMenu" class="nav-group">
+          <button
+            type="button"
+            class="nav-link nav-toggle"
+            :class="{ 'router-link-active': inSection('/marketing') }"
+            aria-haspopup="true"
+            :aria-expanded="marketingOpen"
+            aria-controls="marketing-submenu"
+            @click="marketingOpen = !marketingOpen"
+          >
+            마케팅<span class="caret" :class="{ up: marketingOpen }" aria-hidden="true" />
+          </button>
+          <div v-show="marketingOpen" id="marketing-submenu" class="submenu">
+            <RouterLink v-for="link in MARKETING_LINKS" :key="link.to" :to="link.to" class="submenu-link">
+              {{ link.label }}
+            </RouterLink>
+          </div>
+        </div>
         <RouterLink to="/cert" class="nav-link">기사자격증</RouterLink>
         <RouterLink to="/billsaver" class="nav-link">빌세이버</RouterLink>
         <RouterLink to="/stock-trading" class="nav-link">주식매매</RouterLink>
@@ -119,7 +165,8 @@ function logout() {
 
 .header {
   position: relative;
-  z-index: 1;
+  /* Above .main so the 마케팅 submenu is not covered by page content. */
+  z-index: 10;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -185,6 +232,67 @@ function logout() {
   border-bottom-color: var(--accent);
 }
 
+.nav-group {
+  position: relative;
+}
+
+.nav-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.caret {
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-top: -0.2rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.caret.up {
+  margin-top: 0.2rem;
+  transform: rotate(-135deg);
+}
+
+.submenu {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  left: 50%;
+  z-index: 20;
+  min-width: 8.5rem;
+  padding: 0.35rem;
+  transform: translateX(-50%);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #fff;
+  box-shadow: var(--shadow);
+  animation: drop 0.15s ease both;
+}
+
+.submenu-link {
+  display: block;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.submenu-link:hover {
+  background: rgba(126, 184, 159, 0.15);
+  color: var(--ink);
+}
+
+.submenu-link.router-link-active {
+  color: var(--ink);
+  background: rgba(126, 184, 159, 0.22);
+}
+
 .logout {
   color: #9a5a3a;
 }
@@ -215,6 +323,17 @@ function logout() {
 
   .main {
     padding: 0.75rem 1rem 2.5rem;
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -4px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
   }
 }
 
