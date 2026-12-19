@@ -11,6 +11,11 @@ const unlocked = computed(() => {
   return isUnlocked() && !route.meta.gate;
 });
 
+/** Keeps a menu item highlighted on its sub-pages too, e.g. /research/3 under 시장조사. */
+function inSection(prefix: string) {
+  return route.path === prefix || route.path.startsWith(`${prefix}/`);
+}
+
 function logout() {
   clearAuth();
   void router.replace({ name: "login" });
@@ -32,8 +37,8 @@ function logout() {
       </RouterLink>
       <nav v-if="unlocked" class="nav" aria-label="주요 메뉴">
         <RouterLink to="/" class="nav-link">홈</RouterLink>
-        <RouterLink to="/diary" class="nav-link">일기</RouterLink>
-        <RouterLink to="/research" class="nav-link">시장조사</RouterLink>
+        <RouterLink to="/diary" class="nav-link" :class="{ 'router-link-active': inSection('/diary') }">일기</RouterLink>
+        <RouterLink to="/research" class="nav-link" :class="{ 'router-link-active': inSection('/research') }">시장조사</RouterLink>
         <RouterLink to="/cert" class="nav-link">기사자격증</RouterLink>
         <RouterLink to="/billsaver" class="nav-link">빌세이버</RouterLink>
         <RouterLink to="/stock-trading" class="nav-link">주식매매</RouterLink>
@@ -192,6 +197,25 @@ function logout() {
   width: 100%;
   margin: 0 auto;
   padding: 1rem 1.5rem 3rem;
+}
+
+@media (max-width: 520px) {
+  .header {
+    padding: 1rem 1rem 0.35rem;
+    gap: 0.5rem;
+  }
+
+  .nav {
+    gap: 0.25rem 0.8rem;
+  }
+
+  .nav-link {
+    font-size: 0.92rem;
+  }
+
+  .main {
+    padding: 0.75rem 1rem 2.5rem;
+  }
 }
 
 @keyframes drift {

@@ -1,0 +1,33 @@
+/* Global base: keeps padded full-width blocks inside the viewport and removes the browser's body margin. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+/* Long words and URLs wrap instead of pushing the page wider than the screen. */
+p,
+li,
+h1,
+h2,
+h3,
+pre {
+  overflow-wrap: anywhere;
+}
