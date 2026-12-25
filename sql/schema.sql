@@ -78,3 +78,6 @@ CREATE TABLE IF NOT EXISTS cert_quiz_sets (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_cert_quiz_sets_created (created_at DESC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 시장조사 자동화 (mr_* tables): applied separately, with an undo script.
+--   sql/migrations/20261225_mr_auto.up.sql / 20261225_mr_auto.down.sql

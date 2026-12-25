@@ -101,3 +101,20 @@ IoT 데이터 엔드포인트 `ai0cqrlhip6d-ats.iot.ap-northeast-2.amazonaws.com
 - `systemd`로 Node API 서비스
 - MariaDB는 패키지 설치 후 `sql/schema.sql`·DB 유저/비밀번호·`.env`를 서버에 맞게 조정
 - `CORS_ORIGIN`에 실제 IP 도메인·HTTPS URL 설정 (브라우저 주소와 동일)
+
+## 시장조사 자동화 (조사 엔진)
+
+웹 서버와 분리된 1회 실행 스크립트 `backend/scripts/mr-run.js`가 한 회차를 돌고 끝난다: 발굴 → 거르기 → 검증(상위 3개) → 반대 심문 → 판정 → 추가 질문 대기열 → 보고. cron이 이 스크립트를 부른다.
+
+- 코드: `backend/src/mr/`. 매일 쓰는 AI 프롬프트는 `backend/src/mr/prompts/*.md`
+- 테이블: `sql/migrations/20261225_mr_auto.up.sql` (되돌리기: `.down.sql`)
+- 설정: `backend/.env.example`의 `MODEL_*`, `MR_*`. `MR_DAILY_TOKEN_CAP`이 없으면 실행하지 않는다. 상한은 한국 날짜 기준이고, 도달하면 정상 종료한 뒤 다음 실행에서 이어 간다.
+- 중복 실행은 MariaDB `GET_LOCK`으로 막는다. 출처 URL이 이번 검색 결과나 인용에 없는 사실은 저장하지 않는다(`mr_facts`에 http/https CHECK 제약도 있다).
+
+```bash
+cd backend
+npm run mr:dry          # API 호출 없음, 메모리 저장소
+npm run test:mr         # 단위 테스트 (API·DB 변경 없음)
+MR_TEST_DB=1 npm run test:mr   # + MariaDB 임시 테이블 테스트 (DB_* 필요, 영구 변경 없음)
+npm run mr:run          # 실제 실행: 마이그레이션과 MR_DAILY_TOKEN_CAP 필요
+```
