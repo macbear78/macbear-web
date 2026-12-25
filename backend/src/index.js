@@ -175,6 +175,9 @@ api.get("/hello", async (_req, res) => {
 registerIotIngestRoute(app);
 app.use("/api", api);
 
-app.listen(port, () => {
-  console.log(`API listening on http://127.0.0.1:${port}`);
+// HOST=127.0.0.1 in production keeps the API reachable only through nginx.
+// Unset, it listens on all interfaces as before.
+const host = process.env.HOST || undefined;
+app.listen(port, host, () => {
+  console.log(`API listening on http://${host ?? "0.0.0.0"}:${port}`);
 });
