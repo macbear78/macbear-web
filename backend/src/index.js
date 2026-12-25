@@ -7,6 +7,7 @@ import { isClaudeConfigured, sendClaudeMessage } from "./claude.js";
 import { registerDeliveryLogRoutes } from "./deliveryLogs.js";
 import { registerDiaryRoutes } from "./diaries.js";
 import { registerIotIngestRoute, registerIotReadRoute } from "./iotCurrent.js";
+import { registerMarketResearchAutoRoutes } from "./marketResearchAuto.js";
 import { registerProjectNoteRoutes } from "./projectNotes.js";
 import { registerResearchDocRoutes } from "./researchDocs.js";
 import { registerStockRoutes } from "./stocks.js";
@@ -150,6 +151,7 @@ api.post("/research", async (req, res) => {
 registerCertQuizSetRoutes(api);
 registerDiaryRoutes(api);
 registerResearchDocRoutes(api);
+registerMarketResearchAutoRoutes(api);
 registerDeliveryLogRoutes(api);
 registerProjectNoteRoutes(api);
 registerIotReadRoute(api);

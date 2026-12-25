@@ -38,7 +38,8 @@ before(async () => {
     .map((s) => s.trim())
     .filter(Boolean);
   for (const sql of statements) {
-    assert.match(sql, /^CREATE TABLE IF NOT EXISTS mr_/);
+    // Only CREATE TABLE (made TEMPORARY) and inserts into those temporary tables run here.
+    assert.match(sql, /^(CREATE TABLE IF NOT EXISTS mr_|INSERT IGNORE INTO mr_)/);
     await conn.query(sql.replace("CREATE TABLE IF NOT EXISTS", "CREATE TEMPORARY TABLE"));
   }
 });
@@ -51,7 +52,8 @@ const cfg = (o = {}) => ({ ...loadConfig(), dailyTokenCap: 300000, maxRunsPerDay
 
 test("dry run on MariaDB (temporary tables)", { skip: !enabled }, async () => {
   const store = new MariaStore(conn, { lockConnection: conn });
-  const result = await runOnce({ store, client: createMockClient(), config: cfg() });
+  assert.equal(await store.getSetting("auto_enabled"), "0", "auto run starts off");
+  const result = await runOnce({ store, client: createMockClient(), config: cfg(), trigger: "manual" });
   assert.equal(result.status, "completed", result.reason);
 
   const [[run]] = await conn.query("SELECT * FROM mr_runs WHERE id = ?", [result.runId]);
@@ -76,7 +78,7 @@ test("second run is turned away while another connection holds the lock", { skip
     const [[got]] = await other.query("SELECT GET_LOCK('macbear_mr_run', 0) AS got");
     assert.equal(Number(got.got), 1);
     const client = createMockClient();
-    const result = await runOnce({ store: new MariaStore(conn, { lockConnection: conn }), client, config: cfg() });
+    const result = await runOnce({ store: new MariaStore(conn, { lockConnection: conn }), client, config: cfg(), trigger: "manual" });
     assert.equal(result.status, "locked");
     assert.equal(client.calls.length, 0);
   } finally {

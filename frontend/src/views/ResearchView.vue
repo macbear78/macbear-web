@@ -2,6 +2,7 @@
 import { onMounted, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { apiFetch } from "../api";
+import ResearchTabs from "../components/ResearchTabs.vue";
 
 type SavedDoc = {
   id: number;
@@ -123,6 +124,7 @@ onMounted(loadDocs);
 
 <template>
   <section class="page">
+    <ResearchTabs />
     <h1 class="title">시장조사 초안</h1>
     <p class="lede">
       소규모 사업장 업종을 입력하면, 홈페이지 기반 Macbear IoT 관점의 조사 초안을 만듭니다.

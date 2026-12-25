@@ -234,6 +234,11 @@ export class MariaStore {
     ]);
   }
 
+  async getSetting(name) {
+    const rows = await this.q(`SELECT value FROM mr_settings WHERE name = ?`, [name]);
+    return rows[0]?.value ?? null;
+  }
+
   async upsertReport(runId, body, summary) {
     await this.q(
       `INSERT INTO mr_reports (run_id, body, summary_json) VALUES (?, ?, ?)
@@ -256,6 +261,11 @@ export class MemoryStore {
     this.locked = false;
     this.lockedByOther = false;
     this.seq = 0;
+    this.settings = { auto_enabled: "0" };
+  }
+
+  async getSetting(name) {
+    return this.settings[name] ?? null;
   }
 
   id() {

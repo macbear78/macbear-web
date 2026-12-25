@@ -14,6 +14,7 @@ function cfg(overrides = {}) {
 }
 
 function run(store, client, config = cfg(), now = DAY1) {
+  store.settings.auto_enabled = store.autoOff ? "0" : "1";
   return runOnce({ store, client, config, now });
 }
 
@@ -325,4 +326,17 @@ test("refusal while verifying: that item is skipped, the run completes", async (
   const result = await run(store, client);
   assert.equal(result.status, "completed");
   assert.ok(result.summary.verified.every((v) => /refused/.test(v.error)));
+});
+
+test("auto switch off: a cron run does nothing, a manual run still works with the same limits", async () => {
+  const store = new MemoryStore();
+  const client = createMockClient();
+  const off = await runOnce({ store, client, config: cfg(), now: DAY1, trigger: "cron" });
+  assert.equal(off.status, "auto_disabled");
+  assert.equal(client.calls.length, 0);
+  const manual = await runOnce({ store, client, config: cfg(), now: DAY1, trigger: "manual" });
+  assert.equal(manual.status, "completed");
+  const again = await runOnce({ store, client: createMockClient(), config: cfg(), now: DAY1, trigger: "manual" });
+  assert.equal(again.status, "limit");
+  assert.equal(again.reason, "runs");
 });

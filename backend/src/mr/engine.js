@@ -471,11 +471,15 @@ const STAGES = { discover, filter, verify, recurse, report };
 
 /**
  * One execution. Returns { status, runId?, reason?, usage? } where status is one of:
- * not_configured, locked, limit (did not start), completed, stopped_limit, failed.
+ * not_configured, auto_disabled, locked, limit (did not start), completed, stopped_limit, failed.
+ * A cron run only goes ahead while the admin screen's auto switch is on; a manual run ignores it.
  */
 export async function runOnce({ store, client, config = loadConfig(), trigger = "cron", now = () => new Date(), log = () => {} }) {
   if (!config.dailyTokenCap) {
     return { status: "not_configured", reason: "MR_DAILY_TOKEN_CAP이 없어 실행하지 않습니다." };
+  }
+  if (trigger === "cron" && (await store.getSetting("auto_enabled")) !== "1") {
+    return { status: "auto_disabled", reason: "자동 실행이 꺼져 있습니다." };
   }
   if (!(await store.acquireLock())) return { status: "locked", reason: "이미 실행 중인 조사가 있습니다." };
 

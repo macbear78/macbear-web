@@ -112,3 +112,12 @@ CREATE TABLE IF NOT EXISTS mr_feedback (
   UNIQUE KEY uq_mr_feedback_item (item_id),
   CONSTRAINT chk_mr_feedback_choice CHECK (choice IN ('interest', 'exclude'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Switches changed from the admin screen. auto_enabled = '1' lets the cron run; it starts off.
+CREATE TABLE IF NOT EXISTS mr_settings (
+  name VARCHAR(40) NOT NULL PRIMARY KEY,
+  value VARCHAR(200) NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO mr_settings (name, value) VALUES ('auto_enabled', '0');

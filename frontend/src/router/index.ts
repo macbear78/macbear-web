@@ -10,6 +10,8 @@ import HomeView from "../views/HomeView.vue";
 import LoginView from "../views/LoginView.vue";
 import MarketingView from "../views/MarketingView.vue";
 import PinView from "../views/PinView.vue";
+import ResearchAutoItemView from "../views/ResearchAutoItemView.vue";
+import ResearchAutoView from "../views/ResearchAutoView.vue";
 import ResearchDocView from "../views/ResearchDocView.vue";
 import ResearchView from "../views/ResearchView.vue";
 import StockTradingView from "../views/StockTradingView.vue";
@@ -31,6 +33,19 @@ export const router = createRouter({
     },
     { path: "/", name: "home", component: HomeView, meta: { requiresReady: true } },
     { path: "/research", name: "research", component: ResearchView, meta: { requiresReady: true } },
+    // Before /research/:id so "auto" is not read as a document id.
+    {
+      path: "/research/auto/items/:id(\\d+)",
+      name: "research-auto-item",
+      component: ResearchAutoItemView,
+      meta: { requiresReady: true },
+    },
+    {
+      path: "/research/auto/:tab(report|items|questions|runs)?",
+      name: "research-auto",
+      component: ResearchAutoView,
+      meta: { requiresReady: true },
+    },
     { path: "/research/:id", name: "research-doc", component: ResearchDocView, meta: { requiresReady: true } },
     { path: "/marketing", redirect: "/marketing/youtube" },
     {
