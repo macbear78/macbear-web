@@ -11,6 +11,13 @@ const history = ref<Reading[]>([]);
 const error = ref("");
 let timer = 0;
 
+// Placeholder numbers for the analysis preview. Not real data.
+const sampleHourly = [
+  0.3, 0.3, 0.2, 0.2, 0.2, 0.3, 0.6, 1.1, 1.4, 1.2, 1.0, 1.1,
+  1.5, 1.3, 1.0, 0.9, 1.0, 1.3, 1.8, 2.1, 1.9, 1.4, 0.8, 0.4,
+];
+const sampleMax = Math.max(...sampleHourly);
+
 function formatAmps(value: number) {
   const text = value.toFixed(3).replace(/\.?0+$/, "");
   return `${text}A`;
@@ -77,6 +84,41 @@ onUnmounted(() => {
       </ul>
     </div>
 
+    <section class="analysis" aria-labelledby="analysis-title">
+      <div class="analysis-head">
+        <h2 id="analysis-title" class="section-title">전류 분석</h2>
+        <span class="sample-badge">예시 화면</span>
+      </div>
+      <p class="analysis-notice">데이터가 쌓이면 곧 표시될 예정입니다. 아래 숫자는 모두 예시입니다.</p>
+
+      <div class="analysis-body" aria-hidden="true">
+        <p class="analysis-range">최근 7일</p>
+        <div class="stats">
+          <div class="stat"><span>사용량</span><strong>12.4 kWh</strong></div>
+          <div class="stat"><span>예상 요금</span><strong>약 1,860원</strong></div>
+          <div class="stat"><span>사용 시간</span><strong>31시간 20분</strong></div>
+          <div class="stat"><span>대기 시간</span><strong>136시간 40분</strong></div>
+        </div>
+
+        <p class="chart-label">시간대별 평균 사용량</p>
+        <div class="bars">
+          <span
+            v-for="(value, hour) in sampleHourly"
+            :key="hour"
+            class="bar"
+            :style="{ height: `${(value / sampleMax) * 100}%` }"
+          />
+        </div>
+        <div class="bar-axis"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>
+
+        <p class="chart-label">이상값</p>
+        <ul class="anomalies">
+          <li><span>16.8A</span><span>평소보다 크게 높음 · 12/18 19:42</span></li>
+        </ul>
+      </div>
+      <p class="analysis-foot">요금은 220V, kWh당 150원으로 가정해 계산합니다.</p>
+    </section>
+
     <div class="note">
       <p>
         가정과 작은 사업장에서 전력이 어디로 새는지 보이게 하고, 안 쓸 때는 덜 쓰게 만든다.
@@ -141,6 +183,123 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.analysis {
+  margin: 0 0 1.25rem;
+  padding: 1.1rem 1.3rem 1rem;
+  border-radius: 18px;
+  border: 1.5px dashed rgba(20, 53, 47, 0.22);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.analysis-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.analysis-head .section-title {
+  margin: 0;
+}
+
+.sample-badge {
+  margin-left: auto;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: 999px;
+  color: var(--accent-deep, #c45f22);
+  background: rgba(224, 122, 58, 0.12);
+}
+
+.analysis-notice {
+  margin: 0.5rem 0 0.9rem;
+  font-weight: 700;
+  color: var(--accent-deep, #c45f22);
+}
+
+.analysis-body {
+  opacity: 0.5;
+  filter: grayscale(0.6);
+  user-select: none;
+}
+
+.analysis-range,
+.chart-label {
+  margin: 0 0 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft, #2a554c);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.65rem 0.7rem;
+  border-radius: 12px;
+  background: rgba(232, 244, 238, 0.8);
+}
+
+.stat span {
+  font-size: 0.78rem;
+  color: var(--ink-soft, #2a554c);
+}
+
+.stat strong {
+  font-size: 1rem;
+  color: var(--ink, #14352f);
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 80px;
+}
+
+.bar {
+  flex: 1;
+  min-height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--mint, #7eb89f);
+}
+
+.bar-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.25rem 0 1rem;
+  font-size: 0.72rem;
+  color: var(--ink-soft, #2a554c);
+}
+
+.anomalies {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.anomalies li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.92rem;
+  color: var(--ink, #14352f);
+}
+
+.analysis-foot {
+  margin: 0.8rem 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft, #2a554c);
+}
+
 .devices {
   margin: 1.75rem 0 0;
 }
@@ -402,6 +561,10 @@ onUnmounted(() => {
 @media (max-width: 520px) {
   .points {
     grid-template-columns: 1fr;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 </style>
