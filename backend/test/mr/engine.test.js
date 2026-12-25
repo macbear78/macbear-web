@@ -340,3 +340,14 @@ test("auto switch off: a cron run does nothing, a manual run still works with th
   assert.equal(again.status, "limit");
   assert.equal(again.reason, "runs");
 });
+
+test("relative page ages are stored as dates", async () => {
+  const { absoluteDate } = await import("../../src/mr/facts.js");
+  const now = new Date("2026-12-25T03:00:00+09:00");
+  assert.equal(absoluteDate("35 days ago", now), "2026-11-20");
+  assert.equal(absoluteDate("1 day ago", now), "2026-12-24");
+  assert.equal(absoluteDate("2 weeks ago", now), "2026-12-11");
+  assert.equal(absoluteDate("3 months ago", now), "2026-09-26 무렵");
+  assert.equal(absoluteDate("2026-08-14", now), "2026-08-14");
+  assert.equal(absoluteDate("", now), null);
+});
