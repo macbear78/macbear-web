@@ -269,6 +269,69 @@ a.mr-list-item:hover {
   color: var(--ink-soft, #2a554c);
 }
 
+/* Auto-run status: green when on, grey when off. Driven by the saved server value only. */
+.mr-auto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  border: 2px solid transparent;
+}
+
+.mr-auto-on {
+  background: #e3f5ea;
+  border-color: #3f9a6b;
+}
+
+.mr-auto-off {
+  background: #f1f1ef;
+  border-color: rgba(20, 53, 47, 0.18);
+}
+
+.mr-auto-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+
+.mr-auto-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.15rem;
+}
+
+.mr-auto-on .mr-auto-state {
+  color: #1d6b45;
+}
+
+.mr-auto-off .mr-auto-state {
+  color: #5b6662;
+}
+
+.mr-auto-dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: #9aa39f;
+}
+
+.mr-auto-on .mr-auto-dot {
+  background: #2f9a5f;
+  box-shadow: 0 0 0 4px rgba(47, 154, 95, 0.2);
+}
+
+.mr-auto-sub {
+  font-size: 0.88rem;
+  color: var(--ink-soft, #2a554c);
+  line-height: 1.45;
+}
+
 .mr-switch {
   display: inline-flex;
   align-items: center;

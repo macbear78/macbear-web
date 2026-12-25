@@ -88,20 +88,42 @@ async function loadOverview() {
   }
 }
 
-async function toggleAuto(event: Event) {
-  const enabled = (event.target as HTMLInputElement).checked;
+/** The panel shows only what the server confirms: it changes after the save succeeds, never before. */
+async function setAuto(enabled: boolean) {
+  if (!enabled && !confirm("자동 실행을 끌까요? 끄면 매일 오전 5시 조사가 멈춥니다.")) return;
   busy.value = true;
+  actionMsg.value = "";
   actionError.value = "";
   try {
-    await mrApi("/settings", { method: "PUT", body: JSON.stringify({ autoEnabled: enabled }) });
-    actionMsg.value = enabled ? "자동 실행을 켰습니다." : "자동 실행을 껐습니다.";
+    const saved = await mrApi<{ autoEnabled: boolean }>("/settings", {
+      method: "PUT",
+      body: JSON.stringify({ autoEnabled: enabled }),
+    });
+    if (overview.value) overview.value.autoEnabled = saved.autoEnabled;
+    actionMsg.value = saved.autoEnabled ? "자동 실행을 켰습니다. 서버에 저장됐습니다." : "자동 실행을 껐습니다. 서버에 저장됐습니다.";
   } catch (e) {
-    actionError.value = (e as Error).message;
+    actionError.value = `저장하지 못했습니다: ${(e as Error).message}`;
   } finally {
     busy.value = false;
     await loadOverview();
   }
 }
+
+/** Next 05:00 in Korea time (= 20:00 UTC), when cron starts the engine. */
+const nextRunText = computed(() => {
+  const now = new Date();
+  const kst = new Date(now.getTime() + 9 * 3600 * 1000);
+  const next = new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate(), 5 - 9));
+  if (next.getTime() <= now.getTime()) next.setUTCDate(next.getUTCDate() + 1);
+  return next.toLocaleString("ko-KR", {
+    timeZone: "Asia/Seoul",
+    month: "long",
+    day: "numeric",
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+});
 
 async function runNow() {
   if (!confirm("지금 조사를 실행할까요? 하루 상한이 그대로 적용되고 API 비용이 듭니다.")) return;
@@ -273,12 +295,29 @@ function showReport(runId: number) {
     <p v-if="loadError" class="mr-error">{{ loadError }}</p>
 
     <div v-if="overview" class="mr-card">
-      <div class="mr-row mr-spread">
-        <label class="mr-switch">
-          <input type="checkbox" :checked="overview.autoEnabled" :disabled="busy" @change="toggleAuto" />
-          자동 실행 {{ overview.autoEnabled ? "켜짐" : "꺼짐" }}
-        </label>
-        <button type="button" class="mr-btn" :disabled="busy || overview.running" @click="runNow">
+      <div class="mr-auto" :class="overview.autoEnabled ? 'mr-auto-on' : 'mr-auto-off'" role="status" aria-live="polite">
+        <div class="mr-auto-text">
+          <strong class="mr-auto-state">
+            <span class="mr-auto-dot" aria-hidden="true" />
+            자동 실행 {{ overview.autoEnabled ? "켜짐" : "꺼짐" }}
+          </strong>
+          <span class="mr-auto-sub">
+            <template v-if="overview.autoEnabled">매일 오전 5시(한국 시간)에 조사합니다. 다음 실행: {{ nextRunText }}</template>
+            <template v-else>꺼져 있어 매일 자동 조사를 하지 않습니다. "지금 실행"은 쓸 수 있습니다.</template>
+          </span>
+        </div>
+        <button
+          type="button"
+          class="mr-btn"
+          :class="{ 'mr-btn-ghost': overview.autoEnabled }"
+          :disabled="busy"
+          @click="setAuto(!overview.autoEnabled)"
+        >
+          {{ busy ? "저장 중…" : overview.autoEnabled ? "끄기" : "켜기" }}
+        </button>
+      </div>
+      <div class="mr-row" style="margin-top: 0.8rem">
+        <button type="button" class="mr-btn mr-btn-ghost" :disabled="busy || overview.running" @click="runNow">
           {{ overview.running ? "실행 중…" : "지금 실행" }}
         </button>
       </div>
