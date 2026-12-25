@@ -83,8 +83,10 @@ class WarningTest(unittest.TestCase):
 
     def test_server_retention_warning(self):
         readings = series([1.0] * 200)
-        r = ac.analyze(readings, ac.Config(), now=readings[-1].ts)
-        self.assertTrue(any("200건" in w for w in r["warnings"]))
+        long = ac.analyze(readings, ac.Config(), now=readings[-1].ts, range_days=120)
+        self.assertTrue(any("90일" in w for w in long["warnings"]))
+        short = ac.analyze(readings, ac.Config(), now=readings[-1].ts, range_days=30)
+        self.assertFalse(any("90일" in w for w in short["warnings"]))
 
     def test_empty_and_single_reading(self):
         self.assertEqual(ac.analyze([], ac.Config())["count"], 0)

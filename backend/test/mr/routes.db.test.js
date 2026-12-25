@@ -56,7 +56,12 @@ after(async () => {
   if (pool) await pool.end();
 });
 
-test("without the tables the API says the migration is missing", { skip: !enabled }, async () => {
+test("without the tables the API says the migration is missing", { skip: !enabled }, async (t) => {
+  const [real] = await pool.query("SHOW TABLES LIKE 'mr_runs'");
+  if (real.length) {
+    t.skip("the real mr_* tables exist (migration applied), so this case cannot happen here");
+    return;
+  }
   const r = await call("GET", "/mr/overview");
   assert.equal(r.status, 503);
   assert.equal(r.data.error, "mr_not_installed");

@@ -18,8 +18,25 @@ import { pool } from "./db.js";
 // After AWS posts DestinationConfirmation here, set the topic rule destination to ENABLED.
 
 const HEADER_NAME = "x-billsaver-iot-secret";
-const HISTORY_KEEP = 200;
 const HISTORY_API_LIMIT = 20;
+// Readings are kept for IOT_HISTORY_DAYS days (default 90), counted from when this server received
+// them, so a wrong clock on the Pi cannot delete fresh rows. Pruning runs at most once an hour
+// instead of on every insert, and a pruning error never fails the insert.
+const HISTORY_DAYS = Math.max(1, Math.floor(Number(process.env.IOT_HISTORY_DAYS)) || 90);
+const PRUNE_EVERY_MS = 60 * 60 * 1000;
+const PRUNE_BATCH = 50000;
+let lastPruneAt = 0;
+
+/** Deletes readings older than HISTORY_DAYS. Returns the number deleted (0 when skipped). */
+export async function pruneOldReadings(now = Date.now()) {
+  if (now - lastPruneAt < PRUNE_EVERY_MS) return 0;
+  lastPruneAt = now;
+  const [result] = await pool.query(
+    `DELETE FROM iot_current_readings WHERE received_at < NOW(3) - INTERVAL ? DAY LIMIT ${PRUNE_BATCH}`,
+    [HISTORY_DAYS]
+  );
+  return result.affectedRows;
+}
 const CONFIRM_HOST = "iot.ap-northeast-2.amazonaws.com";
 
 function headerSecret(req) {
@@ -177,14 +194,7 @@ async function ingestCurrent(req, res) {
       `INSERT INTO iot_current_readings (current_a, measured_at) VALUES (?, ?)`,
       [currentA, measuredAt]
     );
-    await pool.query(
-      `DELETE FROM iot_current_readings
-       WHERE id < (
-         SELECT id FROM (
-           SELECT id FROM iot_current_readings ORDER BY id DESC LIMIT 1 OFFSET ${HISTORY_KEEP - 1}
-         ) keepers
-       )`
-    );
+    pruneOldReadings().catch((err) => console.error("iot current prune error:", err.message));
     res.json({
       ok: true,
       currentA,

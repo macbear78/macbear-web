@@ -31,7 +31,7 @@ from pathlib import Path
 KST = timezone(timedelta(hours=9))
 HERE = Path(__file__).resolve().parent
 DEFAULT_ENV = HERE.parent.parent / "backend" / ".env"
-SERVER_KEEP = 200  # backend/src/iotCurrent.js HISTORY_KEEP: 서버가 보관하는 최근 측정 건수
+SERVER_KEEP_DAYS = 90  # backend/src/iotCurrent.js: 서버가 보관하는 기간 (IOT_HISTORY_DAYS 기본값)
 
 
 @dataclass(frozen=True)
@@ -178,11 +178,13 @@ def split_by_hour(a: Reading, b: Reading) -> list[tuple[datetime, float, float]]
     return out
 
 
-def analyze(readings: list[Reading], cfg: Config, now: datetime | None = None) -> dict:
+def analyze(readings: list[Reading], cfg: Config, now: datetime | None = None, range_days: float | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
     result: dict = {"count": len(readings), "assumptions": {
         "voltage_v": cfg.voltage, "power_factor": cfg.pf, "rate_won_per_kwh": cfg.rate, "idle_threshold_a": cfg.idle_a,
     }, "warnings": []}
+    if range_days and range_days > SERVER_KEEP_DAYS:
+        result["warnings"].append(f"서버는 최근 {SERVER_KEEP_DAYS}일치만 보관하므로 그 이전 데이터는 없습니다.")
     if not readings:
         result["warnings"].append("이 기간에 측정값이 없습니다.")
         return result
@@ -207,10 +209,6 @@ def analyze(readings: list[Reading], cfg: Config, now: datetime | None = None) -
         result["warnings"].append(
             f"마지막 측정이 {days:.1f}일 전입니다. 라즈베리파이 전송이나 IoT Rule을 확인하세요."
             if days >= 1 else f"마지막 측정이 {stale_h:.1f}시간 전입니다."
-        )
-    if len(readings) >= SERVER_KEEP - 5:
-        result["warnings"].append(
-            f"서버가 최근 {SERVER_KEEP}건만 보관합니다. 더 긴 기간을 분석하려면 보관 기간을 늘려야 합니다."
         )
 
     linked, gaps, median_dt = segments(readings, cfg)
@@ -423,7 +421,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.csv:
         write_csv(args.csv, readings)
     cfg = Config(voltage=args.voltage, pf=args.pf, rate=args.rate, idle_a=args.idle_a, max_a=args.max_a)
-    result = analyze(readings, cfg, now)
+    result = analyze(readings, cfg, now, range_days=(end - start).total_seconds() / 86400)
     result["range"] = {"from": start.astimezone(KST).isoformat(timespec="seconds"), "to": end.astimezone(KST).isoformat(timespec="seconds")}
     print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else format_report(result))
     return 0

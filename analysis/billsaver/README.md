@@ -20,4 +20,4 @@ python3 -m unittest discover -s analysis/billsaver/tests      # 단위 테스트
 - 하루·한 달 환산은 "측정된 시간 동안의 평균으로 하루 종일 썼다면"이다. 측정 시간이 짧으면 참고용이다.
 - 이상값은 중앙값에서 MAD 기준으로 크게 벗어난 값(기본 점수 3.5 초과)과 `--max-a`(기본 16A) 초과 값이다.
 
-한계: 서버(`backend/src/iotCurrent.js`의 `HISTORY_KEEP`)가 최근 200건만 보관한다. 17초 간격이면 1시간이 채 안 되므로, 하루·주 단위 패턴을 보려면 보관 기간을 늘려야 한다.
+보관 기간: 서버(`backend/src/iotCurrent.js`)가 최근 90일치를 보관한다(`IOT_HISTORY_DAYS`). 그보다 긴 기간을 고르면 경고를 낸다. 2026-12-25 이전에는 최근 200건만 남았으므로 그 이전 기록은 거의 없다.

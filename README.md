@@ -69,7 +69,7 @@ IoT 데이터 엔드포인트 `ai0cqrlhip6d-ats.iot.ap-northeast-2.amazonaws.com
 - 헤더 이름: `X-Billsaver-Iot-Secret`
 - 헤더 값: 서버 환경 변수 `IOT_INGEST_SECRET` 과 같은 문자열. 값은 `backend/.env`에만 두고 저장소에 넣지 않는다.
 
-서버는 `current_a`가 0 이상 100 이하인 숫자일 때만 저장한다. 최신 1건과 최근 200건을 `iot_current_readings`에 남긴다. 로그인한 화면 `/billsaver`가 `GET /api/iot/current`로 최신 암페어와 측정 시각을 보여 준다. 전압, 전력, 요금, 제어 명령은 없다.
+서버는 `current_a`가 0 이상 100 이하인 숫자일 때만 저장한다. `iot_current_readings`에 최근 90일치를 남긴다(서버가 받은 시각 기준, `IOT_HISTORY_DAYS`로 변경, 오래된 건 1시간에 한 번 정리). 로그인한 화면 `/billsaver`가 `GET /api/iot/current`로 최신 암페어와 측정 시각을 보여 준다. 전압, 전력, 요금, 제어 명령은 없다.
 
 목적지 확인 요청(`x-amz-rules-engine-message-type: DestinationConfirmation`)은 전류로 저장하지 않는다. `enableUrl`이 `https://iot.ap-northeast-2.amazonaws.com/confirmdestination/` 일 때만 서버가 그 주소를 연다. 확인 뒤에는 콘솔 또는 `UpdateTopicRuleDestination`으로 그 목적지 상태를 `ENABLED`로 바꾼다.
 
