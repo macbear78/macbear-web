@@ -11,6 +11,8 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // Tailscale Serve forwards http://macmini:3000 here with the original host name.
+    allowedHosts: ["macmini", ".ts.net"],
     proxy: {
       "/api": {
         target: "http://127.0.0.1:3000",
