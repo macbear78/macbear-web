@@ -3,6 +3,7 @@ import { clearAuth, getStage, getToken } from "../auth";
 import BillSaverView from "../views/BillSaverView.vue";
 import CertView from "../views/CertView.vue";
 import DeliveryView from "../views/DeliveryView.vue";
+import DevelopmentView from "../views/DevelopmentView.vue";
 import DiaryDetailView from "../views/DiaryDetailView.vue";
 import DiaryFormView from "../views/DiaryFormView.vue";
 import DiaryListView from "../views/DiaryListView.vue";
@@ -52,6 +53,30 @@ export const router = createRouter({
       path: "/marketing/:channel(youtube|instagram|blog)",
       name: "marketing",
       component: MarketingView,
+      meta: { requiresReady: true },
+    },
+    {
+      path: "/hardware",
+      name: "hardware",
+      component: DevelopmentView,
+      props: {
+        title: "하드웨어개발",
+        lede: "회로, PCB, 부품, 시제품 진행 상황을 기록합니다.",
+        project: "hardware",
+        tags: ["전체", "회로·PCB", "부품", "시제품"],
+      },
+      meta: { requiresReady: true },
+    },
+    {
+      path: "/software",
+      name: "software",
+      component: DevelopmentView,
+      props: {
+        title: "소프트웨어개발",
+        lede: "펌웨어, 서버, 웹 개발 진행 상황을 기록합니다.",
+        project: "software",
+        tags: ["전체", "펌웨어", "서버", "웹"],
+      },
       meta: { requiresReady: true },
     },
     { path: "/cert", name: "cert", component: CertView, meta: { requiresReady: true } },

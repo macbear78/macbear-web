@@ -85,6 +85,8 @@ function logout() {
             </RouterLink>
           </div>
         </div>
+        <RouterLink to="/hardware" class="nav-link">하드웨어개발</RouterLink>
+        <RouterLink to="/software" class="nav-link">소프트웨어개발</RouterLink>
         <RouterLink to="/cert" class="nav-link">기사자격증</RouterLink>
         <RouterLink to="/delivery" class="nav-link">배달일지</RouterLink>
         <RouterLink to="/billsaver" class="nav-link">빌세이버</RouterLink>
