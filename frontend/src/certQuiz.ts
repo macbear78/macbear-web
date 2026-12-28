@@ -21,7 +21,8 @@ export interface QuizSet {
 
 const STORAGE_KEY = "cert.quizSets";
 const CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩";
-const OPTION_PREFIX = /^\s*(?:[①-⑩]|\(?\d{1,2}[).]|[A-Ja-j][).])\s*/;
+// A dot followed by a digit is a decimal such as "0.5", not an option number.
+const OPTION_PREFIX = /^\s*(?:[①-⑩]|\(?\d{1,2}(?:\)|\.(?!\d))|[A-Ja-j][).])\s*/;
 
 export const SAMPLE_QUIZ = {
   title: "전기기사 필기 예시",
